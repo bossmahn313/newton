@@ -1,0 +1,634 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>NEWTON-TECH DEV — Full Tools Suite</title>
+<style>
+:root{--accent:#00ff66;--accent2:#00d4ff;--bg:#000;}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{background:#000;color:var(--accent);font-family:"Courier New", monospace;overflow-x:hidden}
+header{padding:12px 18px;position:sticky;top:0;z-index:1200;background:rgba(0,0,0,0.6);border-bottom:1px solid rgba(0,255,102,0.06);display:flex;justify-content:space-between;align-items:center}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:40px;height:40px;border-radius:6px;background:linear-gradient(135deg,#002200,#003344);display:flex;align-items:center;justify-content:center;font-weight:700;color:#001}
+.brand h1{font-size:18px;color:var(--accent);letter-spacing:1px}
+nav a{color:var(--accent);text-decoration:none;margin-left:14px}
+nav a:hover{color:var(--accent2)}
+.wrap{max-width:1200px;margin:24px auto;padding:0 16px;position:relative;z-index:1000}
+.columns{display:grid;grid-template-columns:1fr 420px;gap:20px;align-items:start}
+@media (max-width:1000px){.columns{grid-template-columns:1fr}.right{order:2}}
+.panel{background:linear-gradient(180deg, rgba(0,8,0,0.6), rgba(0,0,0,0.55));border:1px solid rgba(0,255,102,0.06);padding:16px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.6);}
+h2{color:var(--accent);margin-bottom:8px;text-shadow:0 0 6px rgba(0,255,102,0.06)}
+#matrix{position:fixed;inset:0;width:100%;height:100%;z-index:-3;opacity:0.18}
+#visualizer{position:fixed;right:14px;bottom:14px;width:320px;height:100px;z-index:1300;pointer-events:none;border-radius:6px;overflow:hidden}
+.terminal{font-family:monospace;background: rgba(0,0,0,0.6);border:1px solid rgba(0,255,102,0.06);padding:12px;border-radius:6px;color:#cfffd8;min-height:220px;overflow:auto;white-space:pre-wrap;line-height:1.35;font-size:13px}
+label{display:block;color:#bfffc6;margin-top:8px;font-size:13px}
+input[type="text"], input[type="number"], textarea, select {width:100%; padding:8px; margin-top:6px; border-radius:6px; background:#001210; color:var(--accent); border:1px solid rgba(0,255,102,0.06);}
+button{padding:8px 12px;border-radius:6px;border:none;background:var(--accent);color:#001;font-weight:700;cursor:pointer}
+button.alt{background:transparent;border:1px solid rgba(0,255,102,0.08);color:var(--accent)}
+.tools-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.card{background:linear-gradient(180deg, rgba(0,6,0,0.35), rgba(0,0,0,0.25));border-radius:6px;padding:12px;border:1px solid rgba(0,255,102,0.06);cursor:pointer;color:#c7ffd0}
+.card:hover{transform:translateY(-4px);box-shadow:0 8px 30px rgba(0,255,102,0.05)}
+.right .widget{margin-bottom:14px}
+.play-btn{display:inline-block;padding:8px 12px;border-radius:6px;border:1px solid rgba(0,255,102,0.12);background:transparent;color:var(--accent);cursor:pointer}
+.play-btn:hover{background:rgba(0,255,102,0.06)}
+#login-screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg, rgba(0,0,0,0.88), rgba(0,0,0,0.98));z-index:1400}
+.login-box{width:360px;padding:20px;border-radius:8px;background:linear-gradient(180deg,#001100,#000800);border:1px solid rgba(0,255,102,0.08)}
+.login-box h3{color:var(--accent);margin-bottom:10px}
+.login-box input{width:100%;padding:10px;border-radius:6px;border:1px solid rgba(0,255,102,0.06);background:#001200;color:var(--accent)}
+.login-box button{margin-top:10px;width:100%;padding:10px;border-radius:6px;border:none;background:var(--accent);color:#001;font-weight:bold;cursor:pointer}
+.login-error{color:#ff7070;margin-top:8px;font-size:13px}
+.note{background:#081606;border:1px solid rgba(0,255,102,0.06);padding:8px;border-radius:6px;color:#dfffdc;margin-bottom:8px;position:relative}
+.note .del{position:absolute;right:8px;top:6px;background:transparent;border:none;color:#ff6666;cursor:pointer}
+footer{margin-top:30px;text-align:center;color:#6fd69a;opacity:0.9;padding:18px 0;font-size:13px}
+pre.codebox{background:#001612;padding:8px;border-radius:6px;border:1px solid rgba(0,255,102,0.06);color:#cfffcc;overflow:auto}
+.small{font-size:12px;color:#9fdc9a}
+</style>
+</head>
+<body>
+
+<!-- Matrix & Visualizer canvases -->
+<canvas id="matrix"></canvas>
+<canvas id="visualizer" width="320" height="100"></canvas>
+
+<!-- Background audio -->
+<audio id="bg-music" src="https://h.uguu.se/QMkNfDjB.mp3" loop crossorigin="anonymous"></audio>
+
+<!-- Login overlay -->
+<div id="login-screen" aria-hidden="false">
+  <div class="login-box">
+    <h3>NEWTON-TECH DEV — Secure Access</h3>
+    <p class="small" style="margin-bottom:8px">Unlock to start music and tools. (Demo — safe client-side utilities only)</p>
+    <input id="password-input" type="password" placeholder="Password (try: newtontech)" />
+    <button id="unlock-btn">Unlock</button>
+    <div id="login-error" class="login-error" aria-live="polite"></div>
+    <p class="small" style="margin-top:10px">Contact: +254740911010 • @newvizdG</p>
+  </div>
+</div>
+
+<header>
+  <div class="brand">
+    <div class="logo">NT</div>
+    <h1>NEWTON-TECH DEV</h1>
+  </div>
+  <nav>
+    <a href="#tools">Tools</a>
+    <a href="#terminal">Terminal</a>
+    <a href="#widgets">Widgets</a>
+  </nav>
+</header>
+
+<div class="wrap">
+  <div class="columns">
+    <main class="panel">
+      <!-- Tools Section -->
+      <section id="tools">
+        <h2>Tools & Utilities</h2>
+
+        <!-- password/hash/base64 & generator -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="panel" style="padding:12px">
+            <h3 style="color:var(--accent2)">Password — Strength & Generator</h3>
+            <label>Check password strength</label>
+            <input id="pw-check" type="text" placeholder="Type a password" oninput="checkPasswordStrength()">
+            <div id="pw-strength" style="margin-top:8px"></div>
+            <label style="margin-top:10px">Random password length</label>
+            <input id="pw-length" type="number" value="16" min="6" max="64">
+            <div style="margin-top:8px;display:flex;gap:8px">
+              <button onclick="generatePassword()">Generate</button>
+              <button class="alt" onclick="copyEl('generated-password')">Copy</button>
+            </div>
+            <pre id="generated-password" class="codebox" style="margin-top:8px">Click Generate</pre>
+          </div>
+
+          <div class="panel" style="padding:12px">
+            <h3 style="color:var(--accent2)">SHA-256 & Base64</h3>
+            <label>Text to SHA-256</label>
+            <input id="hash-input" type="text" placeholder="Enter text">
+            <div style="margin-top:8px;display:flex;gap:8px">
+              <button onclick="sha256Hash()">Compute SHA-256</button>
+              <button class="alt" onclick="copyEl('hash-output')">Copy</button>
+            </div>
+            <pre id="hash-output" class="codebox" style="margin-top:8px">...</pre>
+
+            <label style="margin-top:10px">Base64 Encode / Decode</label>
+            <input id="b64-input" type="text" placeholder="Text to encode/decode">
+            <div style="margin-top:8px;display:flex;gap:8px">
+              <button onclick="b64encode()">Encode</button>
+              <button class="alt" onclick="b64decode()">Decode</button>
+            </div>
+            <pre id="b64-output" class="codebox" style="margin-top:8px">...</pre>
+          </div>
+        </div>
+
+        <!-- JSON & VCF -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
+          <div class="panel" style="padding:12px">
+            <h3 style="color:var(--accent2)">JSON Formatter / Validator</h3>
+            <label>Paste JSON</label>
+            <textarea id="json-input" rows="6" placeholder='{"key":"value"}'></textarea>
+            <div style="margin-top:8px;display:flex;gap:8px">
+              <button onclick="formatJSON()">Format</button>
+              <button class="alt" onclick="validateJSON()">Validate</button>
+              <button class="alt" onclick="copyEl('json-output')">Copy</button>
+            </div>
+            <pre id="json-output" class="codebox" style="margin-top:8px">...</pre>
+          </div>
+
+          <div class="panel" style="padding:12px">
+            <h3 style="color:var(--accent2)">VCF (vCard) Creator</h3>
+            <label>Full name</label><input id="vcf-name" type="text" placeholder="John Doe">
+            <label>Email</label><input id="vcf-email" type="text" placeholder="john@example.com">
+            <label>Phone</label><input id="vcf-phone" type="text" placeholder="+123456789">
+            <div style="margin-top:8px;display:flex;gap:8px">
+              <button onclick="createVCF()">Create VCF</button>
+              <button class="alt" onclick="downloadVCF()">Download</button>
+            </div>
+            <pre id="vcf-preview" class="codebox" style="margin-top:8px">vCard preview here</pre>
+          </div>
+        </div>
+
+        <!-- Port sim & Lorem -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
+          <div class="panel" style="padding:12px">
+            <h3 style="color:var(--accent2)">Port Scanner (SIMULATION)</h3>
+            <label>Target (simulation only)</label><input id="scan-target" type="text" placeholder="e.g. 192.168.1.1">
+            <label>Ports (comma or range, e.g. 22,80,443 or 20-25)</label><input id="scan-ports" type="text" placeholder="22,80,443 or 20-25">
+            <div style="margin-top:8px;display:flex;gap:8px">
+              <button onclick="simulateScan()">Simulate Scan</button>
+              <button class="alt" onclick="copyEl('scan-output')">Copy</button>
+            </div>
+            <pre id="scan-output" class="codebox" style="margin-top:8px">No scan yet — simulations only</pre>
+          </div>
+
+          <div class="panel" style="padding:12px">
+            <h3 style="color:var(--accent2)">Lorem Ipsum Generator</h3>
+            <label>Paragraphs</label>
+            <input id="lorem-count" type="number" value="2" min="1" max="10">
+            <div style="margin-top:8px;display:flex;gap:8px">
+              <button onclick="generateLorem()">Generate</button>
+              <button class="alt" onclick="copyEl('lorem-output')">Copy</button>
+            </div>
+            <pre id="lorem-output" class="codebox" style="margin-top:8px">...</pre>
+          </div>
+        </div>
+
+        <!-- QR & IP -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
+          <div class="panel" style="padding:12px">
+            <h3 style="color:var(--accent2)">QR Code Generator</h3>
+            <label>Text / URL</label><input id="qr-text" type="text" placeholder="https://example.com">
+            <div style="margin-top:8px;display:flex;gap:8px">
+              <button onclick="generateQR()">Generate</button>
+              <button class="alt" onclick="downloadQR()">Download</button>
+            </div>
+            <div id="qr-output" style="margin-top:10px"></div>
+          </div>
+
+          <div class="panel" style="padding:12px">
+            <h3 style="color:var(--accent2)">IP Info Lookup</h3>
+            <label>Lookup IP or leave blank for your public IP</label>
+            <input id="ip-query" type="text" placeholder="e.g. 8.8.8.8 or example.com">
+            <div style="margin-top:8px;display:flex;gap:8px">
+              <button onclick="lookupIP()">Lookup</button>
+              <button class="alt" onclick="getMyIP()">My IP Info</button>
+            </div>
+            <pre id="ip-output" class="codebox" style="margin-top:8px">No IP info yet</pre>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Terminal -->
+      <section id="terminal" style="margin-top:14px">
+        <h2>Terminal</h2>
+        <div id="terminal-log" class="terminal">
+<span class="prompt">root@newton-tech:~$</span> <span class="out">Welcome. Unlock to begin. Tools are local utilities & safe simulations.</span>
+        </div>
+      </section>
+    </main>
+
+    <!-- Right Sidebar -->
+    <aside class="right">
+      <div class="panel widget">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-size:13px;color:#bfffc6">Now Playing</div>
+            <div id="now-playing" style="color:#9fdc9a;font-size:13px;margin-top:6px">— locked —</div>
+          </div>
+          <div>
+            <button class="play-btn" id="play-toggle">Play</button>
+          </div>
+        </div>
+        <div style="margin-top:10px">
+          <small class="small">Visualizer active when audio plays</small>
+        </div>
+      </div>
+
+      <div class="panel widget">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-size:13px;color:#bfffc6">Sticky Notes</div>
+            <div style="font-size:12px;color:#9fdc9a;margin-top:6px">Saved in your browser</div>
+          </div>
+          <div>
+            <button class="play-btn" onclick="createNote()">New</button>
+          </div>
+        </div>
+        <div id="notes-list" style="margin-top:10px"></div>
+      </div>
+
+      <div class="panel widget">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button class="alt" onclick="clearTerminal()">Clear Terminal</button>
+          <button class="alt" onclick="downloadLog()">Download Terminal Log</button>
+          <button class="alt" onclick="getMyIP()">Show my IP</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer>© 2025 NEWTON-TECH DEV — demo • safe utilities only</footer>
+</div>
+
+<script>
+/* -------------------- Core: Unlock + audio fixed -------------------- */
+const UNLOCK_PASSWORD = 'newtontech';
+const unlockBtn = document.getElementById('unlock-btn');
+const passwordInput = document.getElementById('password-input');
+const loginError = document.getElementById('login-error');
+const playToggle = document.getElementById('play-toggle');
+const audioEl = document.getElementById('bg-music');
+const nowPlaying = document.getElementById('now-playing');
+
+function setError(msg){ loginError.textContent = msg || ''; }
+function showMainUI(){ document.getElementById('login-screen').style.display = 'none'; }
+
+async function attemptUnlock(){
+  setError('');
+  const val = (passwordInput.value || '').trim();
+  if(!val){ setError('Please enter the access password.'); return; }
+  if(val.toLowerCase() !== UNLOCK_PASSWORD.toLowerCase()){
+    setError('Incorrect password.');
+    appendTerminal('Failed unlock attempt');
+    passwordInput.value = '';
+    return;
+  }
+
+  // valid password
+  showMainUI();
+  appendTerminal('Access granted — session started');
+
+  // Attempt to play audio inside this user-driven event
+  try{
+    audioEl.volume = 0.45;
+    await audioEl.play(); // should be allowed because Unlock was a direct click
+    nowPlaying.textContent = 'Background track: playing';
+    playToggle.textContent = 'Pause';
+    startVisualizer();
+  }catch(err){
+    console.warn('Audio playback blocked (browser policies):', err);
+    nowPlaying.textContent = 'Autoplay blocked — press Play';
+    playToggle.textContent = 'Play';
+  }
+
+  // initialize UI
+  initPlaceholders();
+  loadNotes();
+}
+
+// Wire unlock and Enter key
+unlockBtn.addEventListener('click', attemptUnlock);
+passwordInput.addEventListener('keydown', (e)=>{ if(e.key === 'Enter') attemptUnlock(); });
+
+/* -------------------- Play/Pause toggle -------------------- */
+playToggle.addEventListener('click', async ()=>{
+  try{
+    if(audioEl.paused){
+      await audioEl.play();
+      playToggle.textContent = 'Pause';
+      nowPlaying.textContent = 'Background track: playing';
+      startVisualizer();
+    } else {
+      audioEl.pause();
+      playToggle.textContent = 'Play';
+      nowPlaying.textContent = 'Background track: paused';
+      stopVisualizer();
+    }
+  }catch(e){
+    alert('Playback blocked. Try interacting with the page and press Play again.');
+    console.warn(e);
+  }
+});
+
+/* -------------------- Terminal helpers -------------------- */
+function appendTerminal(txt){
+  const el = document.getElementById('terminal-log');
+  const d = document.createElement('div');
+  const time = new Date().toLocaleTimeString();
+  d.innerHTML = '<span class="prompt">root@newton-tech:~$</span> <span class="out">['+time+'] '+txt+'</span>';
+  el.appendChild(d);
+  el.scrollTop = el.scrollHeight;
+}
+function clearTerminal(){ document.getElementById('terminal-log').innerHTML=''; appendTerminal('Terminal cleared'); }
+function downloadLog(){ const content = document.getElementById('terminal-log').innerText; const blob = new Blob([content], {type:'text/plain'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='terminal-log.txt'; a.click(); URL.revokeObjectURL(url); }
+
+/* -------------------- Password strength & generator -------------------- */
+function passwordScore(pw){
+  if(!pw) return -1;
+  let score=0;
+  if(pw.length>=8) score++;
+  if(pw.length>=12) score++;
+  if(/[0-9]/.test(pw)) score++;
+  if(/[^A-Za-z0-9]/.test(pw)) score++;
+  if(/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score++;
+  return Math.min(4,score);
+}
+function checkPasswordStrength(){
+  const pw = document.getElementById('pw-check').value;
+  const out = document.getElementById('pw-strength');
+  const score = passwordScore(pw);
+  const labels = ['Very weak','Weak','Okay','Strong','Very strong'];
+  const width = (score+1)*20;
+  out.innerHTML = `<div style="display:flex;gap:6px;align-items:center">
+    <div style="width:120px;height:10px;background:#001200;border-radius:6px;overflow:hidden">
+      <div style="height:100%;width:${width}%;background:linear-gradient(90deg,#55ff55,#00ff66)"></div>
+    </div>
+    <div style="margin-left:8px;color:#bfffc6">${labels[Math.max(0,Math.min(4,score))]}</div>
+  </div>`;
+}
+function generatePassword(){
+  const len = parseInt(document.getElementById('pw-length').value) || 16;
+  const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()-_=+[]{}<>?';
+  let pw = '';
+  for(let i=0;i<len;i++) pw += chars.charAt(Math.floor(Math.random()*chars.length));
+  document.getElementById('generated-password').textContent = pw;
+  appendTerminal('Generated random password (client-side)');
+}
+
+/* -------------------- SHA-256 & Base64 -------------------- */
+async function sha256Hash(){
+  const txt = document.getElementById('hash-input').value || '';
+  const enc = new TextEncoder();
+  const data = enc.encode(txt);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  const hashHex = hashArray.map(b => b.toString(16).padStart(2,'0')).join('');
+  document.getElementById('hash-output').textContent = hashHex;
+  appendTerminal('SHA-256 computed (client-side)');
+}
+function b64encode(){
+  const v = document.getElementById('b64-input').value || '';
+  try{ const enc = btoa(unescape(encodeURIComponent(v))); document.getElementById('b64-output').textContent = enc; appendTerminal('Base64 encoded (client-side)'); }
+  catch(e){ document.getElementById('b64-output').textContent = 'Encoding error'; }
+}
+function b64decode(){
+  const v = document.getElementById('b64-input').value || '';
+  try{ const dec = decodeURIComponent(escape(atob(v))); document.getElementById('b64-output').textContent = dec; appendTerminal('Base64 decoded (client-side)'); }
+  catch(e){ document.getElementById('b64-output').textContent = 'Decoding error'; }
+}
+
+/* -------------------- JSON Formatter -------------------- */
+function formatJSON(){
+  const raw = document.getElementById('json-input').value;
+  try{
+    const obj = JSON.parse(raw);
+    const pretty = JSON.stringify(obj, null, 2);
+    document.getElementById('json-output').textContent = pretty;
+    appendTerminal('JSON formatted');
+  }catch(e){
+    document.getElementById('json-output').textContent = 'Invalid JSON: ' + e.message;
+  }
+}
+function validateJSON(){
+  const raw = document.getElementById('json-input').value;
+  try{ JSON.parse(raw); appendTerminal('JSON is valid'); alert('Valid JSON'); }catch(e){ appendTerminal('JSON validation failed'); alert('Invalid JSON: ' + e.message); }
+}
+
+/* -------------------- VCF (vCard) -------------------- */
+function createVCF(){
+  const name = document.getElementById('vcf-name').value || 'John Doe';
+  const email = document.getElementById('vcf-email').value || '';
+  const phone = document.getElementById('vcf-phone').value || '';
+  const vcf = [
+    'BEGIN:VCARD',
+    'VERSION:3.0',
+    'FN:' + name,
+    email ? ('EMAIL;TYPE=INTERNET:' + email) : '',
+    phone ? ('TEL;TYPE=CELL:' + phone) : '',
+    'END:VCARD'
+  ].filter(Boolean).join('\n');
+  document.getElementById('vcf-preview').textContent = vcf;
+  window._lastVCF = vcf;
+  appendTerminal('VCF generated (client-side)');
+}
+function downloadVCF(){
+  if(!window._lastVCF){ alert('Create a VCF first'); return; }
+  const blob = new Blob([window._lastVCF], {type:'text/vcard'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'contact.vcf'; a.click();
+  URL.revokeObjectURL(url);
+  appendTerminal('VCF downloaded');
+}
+
+/* -------------------- Port scanner simulation -------------------- */
+function parsePorts(str){
+  if(!str) return [];
+  const parts = str.split(',');
+  const out = [];
+  parts.forEach(p=>{
+    p = p.trim();
+    if(!p) return;
+    if(p.includes('-')){
+      const [a,b] = p.split('-').map(x=>parseInt(x,10));
+      if(!isNaN(a) && !isNaN(b)) for(let i=a;i<=b;i++) out.push(i);
+    } else {
+      const n = parseInt(p,10);
+      if(!isNaN(n)) out.push(n);
+    }
+  });
+  return out;
+}
+function simulateScan(){
+  const target = document.getElementById('scan-target').value || 'demo-target';
+  const ports = parsePorts(document.getElementById('scan-ports').value || '22,80,443');
+  const out = [];
+  appendTerminal('Starting simulated port scan on ' + target);
+  ports.forEach(port=>{
+    const seed = (target + ':' + port).split('').reduce((s,c)=>s + c.charCodeAt(0),0);
+    const open = (seed % 7 === 0) || (port === 22) || (port === 80 && seed % 3 === 0);
+    out.push(port + ' - ' + (open ? 'OPEN' : 'closed'));
+  });
+  document.getElementById('scan-output').textContent = out.join('\n');
+  appendTerminal('Simulated port scan complete (' + ports.length + ' ports)');
+}
+
+/* -------------------- Lorem Ipsum -------------------- */
+const LOREM = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed non risus. Suspendisse lectus tortor, dignissim sit amet, adipiscing nec, ultricies sed, dolor.";
+function generateLorem(){
+  const count = Math.max(1, Math.min(10, parseInt(document.getElementById('lorem-count').value || 2)));
+  const out = Array.from({length:count}).map(()=>LOREM).join('\n\n');
+  document.getElementById('lorem-output').textContent = out;
+  appendTerminal('Generated lorem ipsum ('+count+' paragraphs)');
+}
+
+/* -------------------- QR Code (Google Charts) -------------------- */
+function generateQR(){
+  const txt = document.getElementById('qr-text').value || '';
+  if(!txt){ alert('Enter text or URL'); return; }
+  const src = 'https://chart.googleapis.com/chart?cht=qr&chs=250x250&chl=' + encodeURIComponent(txt);
+  document.getElementById('qr-output').innerHTML = '<img src="'+src+'" alt="QR">';
+  appendTerminal('QR code generated');
+}
+function downloadQR(){
+  const img = document.querySelector('#qr-output img');
+  if(!img){ alert('Generate a QR first'); return; }
+  const a = document.createElement('a');
+  a.href = img.src; a.download = 'qr.png'; a.click();
+  appendTerminal('QR downloaded');
+}
+
+/* -------------------- IP Lookup (ipapi.co) -------------------- */
+async function lookupIP(){
+  const q = document.getElementById('ip-query').value.trim();
+  const url = q ? 'https://ipapi.co/' + encodeURIComponent(q) + '/json/' : 'https://ipapi.co/json/';
+  document.getElementById('ip-output').textContent = 'Looking up...';
+  try{
+    const r = await fetch(url);
+    if(!r.ok) throw new Error('Lookup failed');
+    const data = await r.json();
+    const out = [
+      'IP: ' + (data.ip||''),
+      'City: ' + (data.city||''),
+      'Region: ' + (data.region||''),
+      'Country: ' + (data.country_name||''),
+      'Org: ' + (data.org||''),
+      'ASN: ' + (data.asn||''),
+      'Latitude: ' + (data.latitude||''),
+      'Longitude: ' + (data.longitude||'')
+    ].join('\n');
+    document.getElementById('ip-output').textContent = out;
+    appendTerminal('IP lookup for ' + (q || 'self') + ' completed');
+  }catch(e){
+    document.getElementById('ip-output').textContent = 'Lookup error';
+    appendTerminal('IP lookup failed');
+  }
+}
+function getMyIP(){ document.getElementById('ip-query').value=''; lookupIP(); }
+
+/* -------------------- Sticky Notes (localStorage) -------------------- */
+function loadNotes(){
+  const raw = localStorage.getItem('nt_notes') || '[]';
+  try{
+    const notes = JSON.parse(raw);
+    const list = document.getElementById('notes-list');
+    list.innerHTML = '';
+    notes.forEach((n, idx)=>{
+      const div = document.createElement('div');
+      div.className = 'note';
+      div.innerHTML = `<button class="del" onclick="deleteNote(${idx})">✕</button><div contenteditable="true" oninput="saveNoteEdit(${idx}, this.innerText)">${escapeHtml(n)}</div>`;
+      list.appendChild(div);
+    });
+  }catch(e){ console.warn('notes load error', e); }
+}
+function escapeHtml(s){ return s; } // local content only
+function saveNotesArray(arr){ localStorage.setItem('nt_notes', JSON.stringify(arr)); loadNotes(); }
+function createNote(){ const arr = JSON.parse(localStorage.getItem('nt_notes') || '[]'); arr.unshift('New note — edit me'); saveNotesArray(arr); appendTerminal('Sticky note created'); }
+function deleteNote(i){ const arr = JSON.parse(localStorage.getItem('nt_notes') || '[]'); arr.splice(i,1); saveNotesArray(arr); appendTerminal('Sticky note deleted'); }
+function saveNoteEdit(i, text){ const arr = JSON.parse(localStorage.getItem('nt_notes') || '[]'); arr[i] = text; saveNotesArray(arr); }
+
+/* -------------------- Matrix (cmatrix-style) -------------------- */
+const matrix = document.getElementById('matrix');
+const mctx = matrix.getContext('2d');
+let mw = matrix.width = window.innerWidth;
+let mh = matrix.height = window.innerHeight;
+const mfontSize = 14;
+let mcolumns = Math.floor(mw / mfontSize);
+let mdrops = new Array(mcolumns).fill(1);
+const mchars = '01#@%&<>*abcdefghijklmnopqrstuvwxyz0123456789';
+
+function drawMatrix(){
+  mctx.fillStyle = 'rgba(0,0,0,0.06)';
+  mctx.fillRect(0,0,mw,mh);
+  mctx.fillStyle = '#00ff66';
+  mctx.font = mfontSize + 'px monospace';
+  for(let i=0;i<mdrops.length;i++){
+    const text = mchars.charAt(Math.floor(Math.random()*mchars.length));
+    mctx.fillText(text, i*mfontSize, mdrops[i]*mfontSize);
+    if(mdrops[i]*mfontSize > mh && Math.random() > 0.975) mdrops[i] = 0;
+    mdrops[i]++;
+  }
+}
+let mid = setInterval(drawMatrix, 40);
+
+/* -------------------- Audio visualizer (bars) -------------------- */
+const visCanvas = document.getElementById('visualizer');
+const vctx = visCanvas.getContext('2d');
+let audioCtx, analyser, sourceNode, rafId;
+
+function startVisualizer(){
+  if(audioCtx) return; // already started
+  try{
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 256;
+    sourceNode = audioCtx.createMediaElementSource(audioEl);
+    sourceNode.connect(analyser);
+    analyser.connect(audioCtx.destination);
+    const bufferLength = analyser.frequencyBinCount;
+    const dataArray = new Uint8Array(bufferLength);
+
+    function drawVis(){
+      vctx.clearRect(0,0,visCanvas.width,visCanvas.height);
+      analyser.getByteFrequencyData(dataArray);
+      const bars = 32;
+      const barWidth = visCanvas.width / bars;
+      for(let i=0;i<bars;i++){
+        const v = dataArray[i];
+        const h = (v/255) * visCanvas.height;
+        const x = i * barWidth + 2;
+        vctx.fillStyle = `rgba(0,255,102,${0.15 + v/255})`;
+        vctx.fillRect(x, visCanvas.height - h, barWidth - 4, h);
+      }
+      rafId = requestAnimationFrame(drawVis);
+    }
+    drawVis();
+  }catch(e){
+    console.warn('Visualizer init failed:', e);
+  }
+}
+
+function stopVisualizer(){ if(rafId) cancelAnimationFrame(rafId); }
+
+/* -------------------- Utilities & init placeholders -------------------- */
+window.addEventListener('resize', ()=>{
+  mw = matrix.width = window.innerWidth;
+  mh = matrix.height = window.innerHeight;
+  mcolumns = Math.floor(mw / mfontSize);
+  mdrops = new Array(mcolumns).fill(1);
+});
+
+function copyEl(id){
+  const el = document.getElementById(id);
+  if(!el) return;
+  const txt = el.innerText;
+  navigator.clipboard && navigator.clipboard.writeText(txt).then(()=> appendTerminal('Copied to clipboard')).catch(()=> appendTerminal('Copy failed'));
+}
+
+function initPlaceholders(){
+  const ids = ['generated-password','hash-output','b64-output','json-output','vcf-preview','lorem-output','scan-output','ip-output'];
+  ids.forEach(id=>{ const el = document.getElementById(id); if(el) el.textContent = '...'; });
+  document.getElementById('generated-password').textContent = 'Click Generate';
+}
+initPlaceholders();
+loadNotes();
+
+/* Final note in terminal */
+appendTerminal('Interface loaded. Enter password "newtontech" and click Unlock to start audio & tools.');
+
+</script>
+</body>
+</htm
